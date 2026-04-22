@@ -1,0 +1,337 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StatutModule {
+  BROUILLON
+  ACTIF
+  INACTIF
+  ARCHIVE
+}
+
+enum EtatNotification {
+  NON_LU
+  LU
+}
+
+enum EtatModeleIa {
+  BROUILLON
+  ACTIF
+  INACTIF
+  ARCHIVE
+}
+
+model Entreprise {
+  id                  String          @id @default(uuid()) @db.Uuid
+  code                String          @unique
+  nom                 String
+  adresse             String?
+  telephone           String?
+  email               String?
+  actif               Boolean         @default(true)
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  modifieLe           DateTime        @updatedAt @map("modifie_le")
+  supprimeLe          DateTime?       @map("supprime_le")
+  departements        Departement[]
+  modulesMetiers      ModuleMetier[]
+  utilisateurs        Utilisateur[]
+  employes            Employe[]
+  notifications       Notification[]
+  modelesIa           ModeleIa[]
+  predictionsIa       PredictionIa[]
+
+  @@map("entreprise")
+}
+
+model Departement {
+  id                  String          @id @default(uuid()) @db.Uuid
+  entrepriseId        String          @map("entreprise_id") @db.Uuid
+  code                String          @unique
+  nom                 String
+  description         String?
+  actif               Boolean         @default(true)
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  modifieLe           DateTime        @updatedAt @map("modifie_le")
+  supprimeLe          DateTime?       @map("supprime_le")
+  entreprise          Entreprise      @relation(fields: [entrepriseId], references: [id])
+  employes            Employe[]
+
+  @@index([entrepriseId])
+  @@map("departement")
+}
+
+model Utilisateur {
+  id                        String                      @id @default(uuid()) @db.Uuid
+  entrepriseId              String                      @map("entreprise_id") @db.Uuid
+  codeUtilisateur           String                      @unique @map("code_utilisateur")
+  email                     String                      @unique
+  nomUtilisateur            String                      @unique @map("nom_utilisateur")
+  prenom                    String
+  nom                       String
+  motDePasseHash            String                      @map("mot_de_passe_hash")
+  telephone                 String?
+  actif                     Boolean                     @default(true)
+  verrouille                Boolean                     @default(false)
+  dernierAccesLe            DateTime?                   @map("dernier_acces_le")
+  creeLe                    DateTime                    @default(now()) @map("cree_le")
+  modifieLe                 DateTime                    @updatedAt @map("modifie_le")
+  supprimeLe                DateTime?                   @map("supprime_le")
+  entreprise                Entreprise                  @relation(fields: [entrepriseId], references: [id])
+  employe                   Employe?
+  sessionsConnexion         SessionConnexion[]
+  affectationsRoleGlobal    AffectationRoleGlobal[]
+  affectationsModule        AffectationModule[]
+  journauxAudit             JournalAudit[]
+  notifications             Notification[]
+  predictionsIa             PredictionIa[]
+  piecesJointes             PieceJointe[]
+
+  @@index([entrepriseId, actif])
+  @@map("utilisateur")
+}
+
+model SessionConnexion {
+  id                  String          @id @default(uuid()) @db.Uuid
+  utilisateurId       String          @map("utilisateur_id") @db.Uuid
+  jetonRefreshHash    String          @map("jeton_refresh_hash")
+  adresseIp           String?         @map("adresse_ip")
+  agentUtilisateur    String?         @map("agent_utilisateur")
+  expireLe            DateTime        @map("expire_le")
+  revoqueeLe          DateTime?       @map("revoquee_le")
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  modifieLe           DateTime        @updatedAt @map("modifie_le")
+  utilisateur         Utilisateur     @relation(fields: [utilisateurId], references: [id])
+
+  @@index([utilisateurId, expireLe])
+  @@map("session_connexion")
+}
+
+model Employe {
+  id                  String          @id @default(uuid()) @db.Uuid
+  entrepriseId        String          @map("entreprise_id") @db.Uuid
+  utilisateurId       String?         @unique @map("utilisateur_id") @db.Uuid
+  departementId       String?         @map("departement_id") @db.Uuid
+  code                String          @unique
+  matricule           String          @unique
+  prenom              String
+  nom                 String
+  poste               String
+  actif               Boolean         @default(true)
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  modifieLe           DateTime        @updatedAt @map("modifie_le")
+  supprimeLe          DateTime?       @map("supprime_le")
+  entreprise          Entreprise      @relation(fields: [entrepriseId], references: [id])
+  utilisateur         Utilisateur?    @relation(fields: [utilisateurId], references: [id])
+  departement         Departement?    @relation(fields: [departementId], references: [id])
+
+  @@index([entrepriseId, departementId])
+  @@map("employe")
+}
+
+model RoleGlobal {
+  id                          String                      @id @default(uuid()) @db.Uuid
+  code                        String                      @unique
+  nom                         String                      @unique
+  description                 String?
+  actif                       Boolean                     @default(true)
+  creeLe                      DateTime                    @default(now()) @map("cree_le")
+  modifieLe                   DateTime                    @updatedAt @map("modifie_le")
+  permissions                 RoleGlobalPermission[]
+  affectations                AffectationRoleGlobal[]
+
+  @@map("role_global")
+}
+
+model Permission {
+  id                          String                      @id @default(uuid()) @db.Uuid
+  code                        String                      @unique
+  moduleCible                 String                      @map("module_cible")
+  action                      String
+  description                 String?
+  creeLe                      DateTime                    @default(now()) @map("cree_le")
+  modifieLe                   DateTime                    @updatedAt @map("modifie_le")
+  rolesGlobaux                RoleGlobalPermission[]
+  rolesModules                RoleModulePermission[]
+
+  @@unique([moduleCible, action])
+  @@map("permission")
+}
+
+model RoleGlobalPermission {
+  id                  String          @id @default(uuid()) @db.Uuid
+  roleGlobalId        String          @map("role_global_id") @db.Uuid
+  permissionId        String          @map("permission_id") @db.Uuid
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  roleGlobal          RoleGlobal      @relation(fields: [roleGlobalId], references: [id])
+  permission          Permission      @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleGlobalId, permissionId])
+  @@map("role_global_permission")
+}
+
+model AffectationRoleGlobal {
+  id                  String          @id @default(uuid()) @db.Uuid
+  utilisateurId       String          @map("utilisateur_id") @db.Uuid
+  roleGlobalId        String          @map("role_global_id") @db.Uuid
+  actif               Boolean         @default(true)
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  modifieLe           DateTime        @updatedAt @map("modifie_le")
+  utilisateur         Utilisateur     @relation(fields: [utilisateurId], references: [id])
+  roleGlobal          RoleGlobal      @relation(fields: [roleGlobalId], references: [id])
+
+  @@unique([utilisateurId, roleGlobalId])
+  @@map("affectation_role_global")
+}
+
+model ModuleMetier {
+  id                  String                      @id @default(uuid()) @db.Uuid
+  entrepriseId        String                      @map("entreprise_id") @db.Uuid
+  codeModule          String                      @unique @map("code_module")
+  nom                 String
+  description         String?
+  statut              StatutModule                @default(ACTIF)
+  actif               Boolean                     @default(true)
+  creeLe              DateTime                    @default(now()) @map("cree_le")
+  modifieLe           DateTime                    @updatedAt @map("modifie_le")
+  supprimeLe          DateTime?                   @map("supprime_le")
+  entreprise          Entreprise                  @relation(fields: [entrepriseId], references: [id])
+  rolesModules        RoleModule[]
+  affectations        AffectationModule[]
+  predictionsIa       PredictionIa[]
+
+  @@index([entrepriseId, statut])
+  @@map("module_metier")
+}
+
+model RoleModule {
+  id                          String                      @id @default(uuid()) @db.Uuid
+  moduleMetierId              String                      @map("module_metier_id") @db.Uuid
+  code                        String                      @unique
+  nom                         String
+  description                 String?
+  actif                       Boolean                     @default(true)
+  creeLe                      DateTime                    @default(now()) @map("cree_le")
+  modifieLe                   DateTime                    @updatedAt @map("modifie_le")
+  moduleMetier                ModuleMetier                @relation(fields: [moduleMetierId], references: [id])
+  permissions                 RoleModulePermission[]
+  affectations                AffectationModule[]
+
+  @@unique([moduleMetierId, nom])
+  @@map("role_module")
+}
+
+model RoleModulePermission {
+  id                  String          @id @default(uuid()) @db.Uuid
+  roleModuleId        String          @map("role_module_id") @db.Uuid
+  permissionId        String          @map("permission_id") @db.Uuid
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  roleModule          RoleModule      @relation(fields: [roleModuleId], references: [id])
+  permission          Permission      @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleModuleId, permissionId])
+  @@map("role_module_permission")
+}
+
+model AffectationModule {
+  id                  String          @id @default(uuid()) @db.Uuid
+  utilisateurId       String          @map("utilisateur_id") @db.Uuid
+  moduleMetierId      String          @map("module_metier_id") @db.Uuid
+  roleModuleId        String?         @map("role_module_id") @db.Uuid
+  actif               Boolean         @default(true)
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  modifieLe           DateTime        @updatedAt @map("modifie_le")
+  utilisateur         Utilisateur     @relation(fields: [utilisateurId], references: [id])
+  moduleMetier        ModuleMetier    @relation(fields: [moduleMetierId], references: [id])
+  roleModule          RoleModule?     @relation(fields: [roleModuleId], references: [id])
+
+  @@unique([utilisateurId, moduleMetierId])
+  @@map("affectation_module")
+}
+
+model JournalAudit {
+  id                  String          @id @default(uuid()) @db.Uuid
+  utilisateurId       String?         @map("utilisateur_id") @db.Uuid
+  action              String
+  ressource           String
+  ressourceId         String?         @map("ressource_id")
+  details             Json?
+  adresseIp           String?         @map("adresse_ip")
+  agentUtilisateur    String?         @map("agent_utilisateur")
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  utilisateur         Utilisateur?    @relation(fields: [utilisateurId], references: [id])
+
+  @@index([ressource, creeLe])
+  @@map("journal_audit")
+}
+
+model Notification {
+  id                  String              @id @default(uuid()) @db.Uuid
+  entrepriseId        String              @map("entreprise_id") @db.Uuid
+  utilisateurId       String              @map("utilisateur_id") @db.Uuid
+  titre               String
+  message             String
+  etat                EtatNotification    @default(NON_LU)
+  creeLe              DateTime            @default(now()) @map("cree_le")
+  modifieLe           DateTime            @updatedAt @map("modifie_le")
+  entreprise          Entreprise          @relation(fields: [entrepriseId], references: [id])
+  utilisateur         Utilisateur         @relation(fields: [utilisateurId], references: [id])
+
+  @@index([utilisateurId, etat])
+  @@map("notification")
+}
+
+model ModeleIa {
+  id                  String          @id @default(uuid()) @db.Uuid
+  entrepriseId        String          @map("entreprise_id") @db.Uuid
+  code                String          @unique
+  nom                 String
+  version             String
+  type                String
+  etat                EtatModeleIa    @default(ACTIF)
+  actif               Boolean         @default(true)
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  modifieLe           DateTime        @updatedAt @map("modifie_le")
+  entreprise          Entreprise      @relation(fields: [entrepriseId], references: [id])
+  predictions         PredictionIa[]
+
+  @@index([entrepriseId, etat])
+  @@map("modele_ia")
+}
+
+model PredictionIa {
+  id                  String          @id @default(uuid()) @db.Uuid
+  entrepriseId        String          @map("entreprise_id") @db.Uuid
+  moduleMetierId      String          @map("module_metier_id") @db.Uuid
+  utilisateurId       String          @map("utilisateur_id") @db.Uuid
+  modeleIaId          String?         @map("modele_ia_id") @db.Uuid
+  entree              Json
+  sortie              Json
+  scoreConfiance      Float           @map("score_confiance")
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  entreprise          Entreprise      @relation(fields: [entrepriseId], references: [id])
+  moduleMetier        ModuleMetier    @relation(fields: [moduleMetierId], references: [id])
+  utilisateur         Utilisateur     @relation(fields: [utilisateurId], references: [id])
+  modeleIa            ModeleIa?       @relation(fields: [modeleIaId], references: [id])
+
+  @@index([moduleMetierId, creeLe])
+  @@map("prediction_ia")
+}
+
+model PieceJointe {
+  id                  String          @id @default(uuid()) @db.Uuid
+  utilisateurId       String?         @map("utilisateur_id") @db.Uuid
+  code                String          @unique
+  nomFichier          String          @map("nom_fichier")
+  cheminStockage      String          @map("chemin_stockage")
+  typeMime            String          @map("type_mime")
+  tailleOctets        Int             @map("taille_octets")
+  creeLe              DateTime        @default(now()) @map("cree_le")
+  utilisateur         Utilisateur?    @relation(fields: [utilisateurId], references: [id])
+
+  @@map("piece_jointe")
+}

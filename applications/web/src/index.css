@@ -1,0 +1,26 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color: #0f172a;
+  background:
+    radial-gradient(circle at top left, rgba(15, 118, 110, 0.12), transparent 28%),
+    linear-gradient(180deg, #f8fafc 0%, #eef6f7 100%);
+}
+
+body {
+  @apply m-0 min-h-screen bg-transparent font-sans text-texte antialiased;
+}
+
+#root {
+  @apply min-h-screen;
+}
+
+input,
+select,
+textarea {
+  @apply outline-none;
+}
