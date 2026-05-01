@@ -1,0 +1,71 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: slamaerp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: slamaerp
+      POSTGRES_USER: slamaerp
+      POSTGRES_PASSWORD: slamaerp
+    ports:
+      - '5433:5432' 
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  pgadmin:
+    image: dpage/pgadmin4:8.14
+    container_name: slamaerp-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@slamaerp.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin123}
+    ports:
+      - '5050:80'
+    depends_on:
+      - postgres
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+  api:
+    build:
+      context: .
+      dockerfile: applications/api/Dockerfile
+    container_name: slamaerp-api
+    environment:
+      PORT_API: 3000
+      CORS_ORIGIN: http://localhost:5173
+      DATABASE_URL: postgresql://slamaerp:slamaerp@postgres:5432/slamaerp?schema=public
+      JWT_SECRET: change-me-access
+      JWT_REFRESH_SECRET: change-me-refresh
+      JWT_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      IA_SERVICE_URL: http://ia:8001
+    ports:
+      - '3000:3000'
+    depends_on:
+      - postgres
+      - ia
+
+  web:
+    build:
+      context: .
+      dockerfile: applications/web/Dockerfile
+    container_name: slamaerp-web
+    environment:
+      VITE_API_URL: http://localhost:3000/api
+    ports:
+      - '5173:5173'
+    depends_on:
+      - api
+
+  ia:
+    build:
+      context: .
+      dockerfile: services/ia/Dockerfile
+    container_name: slamaerp-ia
+    ports:
+      - '8001:8001'
+
+volumes:
+  postgres_data:
+  pgadmin_data:

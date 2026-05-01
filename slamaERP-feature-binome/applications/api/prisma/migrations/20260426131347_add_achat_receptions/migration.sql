@@ -1,0 +1,2 @@
+-- RenameIndex
+ALTER INDEX "transformation_stock_type_transformation_code_destination_cree_" RENAME TO "transformation_stock_type_transformation_code_destination_c_idx";

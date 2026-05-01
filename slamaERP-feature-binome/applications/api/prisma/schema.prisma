@@ -1,0 +1,1325 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StatutModule {
+  BROUILLON
+  ACTIF
+  INACTIF
+  ARCHIVE
+}
+
+enum EtatNotification {
+  NON_LU
+  LU
+}
+
+enum NiveauNotification {
+  INFO
+  WARNING
+  ERROR
+  SUCCESS
+}
+
+enum ModuleNotification {
+  SYSTEME
+  RH
+  STOCK
+  ARTICLES
+  ACHATS
+  VENTES
+  ADMIN_IT
+  PARAMETRES
+  IMPORT
+}
+
+enum EtatModeleIa {
+  BROUILLON
+  ACTIF
+  INACTIF
+  ARCHIVE
+}
+
+enum StatutEmploye {
+  ACTIF
+  INACTIF
+  EN_CONGE
+  SUSPENDU
+  SORTI
+}
+
+enum TypeAbsence {
+  ABSENCE_SIMPLE
+  CONGE_MALADIE
+}
+
+enum StatutAbsence {
+  EN_ATTENTE
+  VALIDEE
+  REFUSEE
+}
+
+enum UniteStock {
+  KG
+  G
+  L
+  PIECE
+}
+
+enum TypeElementStock {
+  MATIERE_PREMIERE
+  PSF
+  PF
+}
+
+enum TypeMouvementStock {
+  ENTREE
+  SORTIE
+  AJUSTEMENT
+  TRANSFORMATION_ENTREE
+  TRANSFORMATION_SORTIE
+}
+
+enum TypeTransformationStock {
+  MATIERES_VERS_PSF
+  PSF_VERS_PF
+}
+
+enum TypeArticle {
+  MATIERE_PREMIERE
+  PSF
+  PF
+  SERVICE
+  AUTRE
+}
+
+enum TypeStockSource {
+  MATIERE_PREMIERE
+  PSF
+  PF
+}
+
+enum TauxTvaArticle {
+  TVA_0
+  TVA_7
+  TVA_12
+  TVA_19
+}
+
+enum StatutBonCommandeAchat {
+  BROUILLON
+  VALIDEE
+  PARTIELLEMENT_RECEPTIONNEE
+  RECEPTIONNEE
+  ANNULEE
+}
+
+enum StatutBonReceptionAchat {
+  BROUILLON
+  VALIDEE
+  ANNULEE
+}
+
+enum StatutDevisVente {
+  BROUILLON
+  ENVOYE
+  ACCEPTE
+  REFUSE
+  ANNULE
+  TRANSFORME
+}
+
+enum StatutCommandeVente {
+  BROUILLON
+  VALIDEE
+  PARTIELLEMENT_LIVREE
+  LIVREE
+  FACTUREE
+  ANNULEE
+}
+
+enum StatutBonLivraisonVente {
+  BROUILLON
+  VALIDEE
+  ANNULEE
+}
+
+enum StatutFactureVente {
+  BROUILLON
+  VALIDEE
+  PAYEE
+  PARTIELLEMENT_PAYEE
+  ANNULEE
+}
+
+enum StatutAvoirVente {
+  BROUILLON
+  VALIDEE
+  ANNULEE
+}
+
+enum ModeEncaissementClient {
+  ESPECE
+  CHEQUE
+  TRAITE
+  VIREMENT
+  CARTE
+  AUTRE
+}
+
+enum TypeImportExecution {
+  STOCK_CATALOGUE
+  ARTICLES
+  FOURNISSEURS
+}
+
+enum StatutImportExecution {
+  SUCCES
+  PARTIEL
+  ECHEC
+}
+
+model Entreprise {
+  id                  String               @id @default(uuid()) @db.Uuid
+  code                String               @unique
+  nom                 String
+  adresse             String?
+  telephone           String?
+  email               String?
+  actif               Boolean              @default(true)
+  creeLe              DateTime             @default(now()) @map("cree_le")
+  modifieLe           DateTime             @updatedAt @map("modifie_le")
+  supprimeLe          DateTime?            @map("supprime_le")
+  departements        Departement[]
+  modulesMetiers      ModuleMetier[]
+  utilisateurs        Utilisateur[]
+  employes            Employe[]
+  absences            Absence[]
+  notifications       Notification[]
+  modelesIa           ModeleIa[]
+  predictionsIa       PredictionIa[]
+  parametreEntreprise ParametreEntreprise?
+  reglesNumerotation  RegleNumerotation[]
+  modesPaiement       ModePaiement[]
+  banques             Banque[]
+  conditionsPaiement  ConditionPaiement[]
+  importExecutions    ImportExecution[]
+  clients             Client[]
+  devisVentes         DevisVente[]
+  commandesVentes     CommandeVente[]
+  bonsLivraisonVentes BonLivraisonVente[]
+  facturesVentes      FactureVente[]
+  avoirsVentes        AvoirVente[]
+  encaissementsClient EncaissementClient[]
+
+  @@map("entreprise")
+}
+
+model Departement {
+  id           String     @id @default(uuid()) @db.Uuid
+  entrepriseId String     @map("entreprise_id") @db.Uuid
+  code         String     @unique
+  nom          String
+  description  String?
+  actif        Boolean    @default(true)
+  creeLe       DateTime   @default(now()) @map("cree_le")
+  modifieLe    DateTime   @updatedAt @map("modifie_le")
+  supprimeLe   DateTime?  @map("supprime_le")
+  entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
+  employes     Employe[]
+
+  @@index([entrepriseId])
+  @@map("departement")
+}
+
+model Utilisateur {
+  id                              String                  @id @default(uuid()) @db.Uuid
+  entrepriseId                    String                  @map("entreprise_id") @db.Uuid
+  codeUtilisateur                 String                  @unique @map("code_utilisateur")
+  email                           String                  @unique
+  nomUtilisateur                  String                  @unique @map("nom_utilisateur")
+  prenom                          String
+  nom                             String
+  photoProfilUrl                  String?                 @map("photo_profil_url")
+  motDePasseHash                  String                  @map("mot_de_passe_hash")
+  changementMotDePasseObligatoire Boolean                 @default(false) @map("changement_mot_de_passe_obligatoire")
+  telephone                       String?
+  actif                           Boolean                 @default(true)
+  verrouille                      Boolean                 @default(false)
+  dernierAccesLe                  DateTime?               @map("dernier_acces_le")
+  creeLe                          DateTime                @default(now()) @map("cree_le")
+  modifieLe                       DateTime                @updatedAt @map("modifie_le")
+  supprimeLe                      DateTime?               @map("supprime_le")
+  entreprise                      Entreprise              @relation(fields: [entrepriseId], references: [id])
+  employe                         Employe?
+  sessionsConnexion               SessionConnexion[]
+  affectationsRoleGlobal          AffectationRoleGlobal[]
+  affectationsModule              AffectationModule[]
+  journauxAudit                   JournalAudit[]
+  notifications                   Notification[]
+  notificationsLues               NotificationLecture[]
+  predictionsIa                   PredictionIa[]
+  piecesJointes                   PieceJointe[]
+  mouvementsStock                 MouvementStock[]
+  transformationsStock            TransformationStock[]
+  bonsCommandeAchatCreees         BonCommandeAchat[]
+  bonsReceptionAchatCreees        BonReceptionAchat[]   @relation("BonReceptionAchatCreees")
+  bonsReceptionAchatValidees      BonReceptionAchat[]   @relation("BonReceptionAchatValidees")
+  importExecutions                ImportExecution[]
+  encaissementsClientCrees        EncaissementClient[]
+
+  @@index([entrepriseId, actif])
+  @@map("utilisateur")
+}
+
+model SessionConnexion {
+  id               String      @id @default(uuid()) @db.Uuid
+  utilisateurId    String      @map("utilisateur_id") @db.Uuid
+  jetonRefreshHash String      @map("jeton_refresh_hash")
+  adresseIp        String?     @map("adresse_ip")
+  agentUtilisateur String?     @map("agent_utilisateur")
+  expireLe         DateTime    @map("expire_le")
+  revoqueeLe       DateTime?   @map("revoquee_le")
+  creeLe           DateTime    @default(now()) @map("cree_le")
+  modifieLe        DateTime    @updatedAt @map("modifie_le")
+  utilisateur      Utilisateur @relation(fields: [utilisateurId], references: [id])
+
+  @@index([utilisateurId, expireLe])
+  @@map("session_connexion")
+}
+
+model Employe {
+  id                 String        @id @default(uuid()) @db.Uuid
+  entrepriseId       String        @map("entreprise_id") @db.Uuid
+  utilisateurId      String?       @unique @map("utilisateur_id") @db.Uuid
+  departementId      String?       @map("departement_id") @db.Uuid
+  code               String        @unique
+  matricule          String        @unique
+  emailProfessionnel String?       @map("email_professionnel")
+  telephone          String?
+  prenom             String
+  nom                String
+  poste              String
+  statutEmploye      StatutEmploye @default(ACTIF) @map("statut_employe")
+  dateEmbauche       DateTime?     @map("date_embauche") @db.Date
+  actif              Boolean       @default(true)
+  creeLe             DateTime      @default(now()) @map("cree_le")
+  modifieLe          DateTime      @updatedAt @map("modifie_le")
+  supprimeLe         DateTime?     @map("supprime_le")
+  entreprise         Entreprise    @relation(fields: [entrepriseId], references: [id])
+  utilisateur        Utilisateur?  @relation(fields: [utilisateurId], references: [id])
+  departement        Departement?  @relation(fields: [departementId], references: [id])
+  absences           Absence[]
+
+  @@index([entrepriseId, departementId])
+  @@index([entrepriseId, statutEmploye])
+  @@map("employe")
+}
+
+model Absence {
+  id              String        @id @default(uuid()) @db.Uuid
+  entrepriseId    String        @map("entreprise_id") @db.Uuid
+  employeId       String        @map("employe_id") @db.Uuid
+  typeAbsence     TypeAbsence   @map("type_absence")
+  statut          StatutAbsence @default(EN_ATTENTE)
+  estCongeMaladie Boolean       @default(false) @map("est_conge_maladie")
+  dateDebut       DateTime      @map("date_debut") @db.Date
+  dateFin         DateTime      @map("date_fin") @db.Date
+  motif           String
+  commentaire     String?
+  creeLe          DateTime      @default(now()) @map("cree_le")
+  modifieLe       DateTime      @updatedAt @map("modifie_le")
+  supprimeLe      DateTime?     @map("supprime_le")
+  entreprise      Entreprise    @relation(fields: [entrepriseId], references: [id])
+  employe         Employe       @relation(fields: [employeId], references: [id])
+
+  @@index([entrepriseId, employeId])
+  @@index([entrepriseId, typeAbsence, statut])
+  @@index([dateDebut, dateFin])
+  @@map("absence")
+}
+
+model RoleGlobal {
+  id           String                  @id @default(uuid()) @db.Uuid
+  code         String                  @unique
+  nom          String                  @unique
+  description  String?
+  actif        Boolean                 @default(true)
+  creeLe       DateTime                @default(now()) @map("cree_le")
+  modifieLe    DateTime                @updatedAt @map("modifie_le")
+  permissions  RoleGlobalPermission[]
+  affectations AffectationRoleGlobal[]
+  notifications Notification[]
+
+  @@map("role_global")
+}
+
+model Permission {
+  id           String                 @id @default(uuid()) @db.Uuid
+  code         String                 @unique
+  moduleCible  String                 @map("module_cible")
+  action       String
+  description  String?
+  creeLe       DateTime               @default(now()) @map("cree_le")
+  modifieLe    DateTime               @updatedAt @map("modifie_le")
+  rolesGlobaux RoleGlobalPermission[]
+  rolesModules RoleModulePermission[]
+
+  @@unique([moduleCible, action])
+  @@map("permission")
+}
+
+model RoleGlobalPermission {
+  id           String     @id @default(uuid()) @db.Uuid
+  roleGlobalId String     @map("role_global_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  creeLe       DateTime   @default(now()) @map("cree_le")
+  roleGlobal   RoleGlobal @relation(fields: [roleGlobalId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleGlobalId, permissionId])
+  @@map("role_global_permission")
+}
+
+model AffectationRoleGlobal {
+  id            String      @id @default(uuid()) @db.Uuid
+  utilisateurId String      @map("utilisateur_id") @db.Uuid
+  roleGlobalId  String      @map("role_global_id") @db.Uuid
+  actif         Boolean     @default(true)
+  creeLe        DateTime    @default(now()) @map("cree_le")
+  modifieLe     DateTime    @updatedAt @map("modifie_le")
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id])
+  roleGlobal    RoleGlobal  @relation(fields: [roleGlobalId], references: [id])
+
+  @@unique([utilisateurId, roleGlobalId])
+  @@map("affectation_role_global")
+}
+
+model ModuleMetier {
+  id            String              @id @default(uuid()) @db.Uuid
+  entrepriseId  String              @map("entreprise_id") @db.Uuid
+  codeModule    String              @unique @map("code_module")
+  nom           String
+  description   String?
+  statut        StatutModule        @default(ACTIF)
+  actif         Boolean             @default(true)
+  creeLe        DateTime            @default(now()) @map("cree_le")
+  modifieLe     DateTime            @updatedAt @map("modifie_le")
+  supprimeLe    DateTime?           @map("supprime_le")
+  entreprise    Entreprise          @relation(fields: [entrepriseId], references: [id])
+  rolesModules  RoleModule[]
+  affectations  AffectationModule[]
+  notifications Notification[]
+  predictionsIa PredictionIa[]
+
+  @@index([entrepriseId, statut])
+  @@map("module_metier")
+}
+
+model RoleModule {
+  id             String                 @id @default(uuid()) @db.Uuid
+  moduleMetierId String                 @map("module_metier_id") @db.Uuid
+  code           String                 @unique
+  nom            String
+  description    String?
+  actif          Boolean                @default(true)
+  creeLe         DateTime               @default(now()) @map("cree_le")
+  modifieLe      DateTime               @updatedAt @map("modifie_le")
+  moduleMetier   ModuleMetier           @relation(fields: [moduleMetierId], references: [id])
+  permissions    RoleModulePermission[]
+  affectations   AffectationModule[]
+
+  @@unique([moduleMetierId, nom])
+  @@map("role_module")
+}
+
+model RoleModulePermission {
+  id           String     @id @default(uuid()) @db.Uuid
+  roleModuleId String     @map("role_module_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  creeLe       DateTime   @default(now()) @map("cree_le")
+  roleModule   RoleModule @relation(fields: [roleModuleId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleModuleId, permissionId])
+  @@map("role_module_permission")
+}
+
+model AffectationModule {
+  id             String       @id @default(uuid()) @db.Uuid
+  utilisateurId  String       @map("utilisateur_id") @db.Uuid
+  moduleMetierId String       @map("module_metier_id") @db.Uuid
+  roleModuleId   String?      @map("role_module_id") @db.Uuid
+  actif          Boolean      @default(true)
+  creeLe         DateTime     @default(now()) @map("cree_le")
+  modifieLe      DateTime     @updatedAt @map("modifie_le")
+  utilisateur    Utilisateur  @relation(fields: [utilisateurId], references: [id])
+  moduleMetier   ModuleMetier @relation(fields: [moduleMetierId], references: [id])
+  roleModule     RoleModule?  @relation(fields: [roleModuleId], references: [id])
+
+  @@unique([utilisateurId, moduleMetierId])
+  @@map("affectation_module")
+}
+
+model JournalAudit {
+  id               String       @id @default(uuid()) @db.Uuid
+  utilisateurId    String?      @map("utilisateur_id") @db.Uuid
+  action           String
+  ressource        String
+  ressourceId      String?      @map("ressource_id")
+  details          Json?
+  adresseIp        String?      @map("adresse_ip")
+  agentUtilisateur String?      @map("agent_utilisateur")
+  creeLe           DateTime     @default(now()) @map("cree_le")
+  utilisateur      Utilisateur? @relation(fields: [utilisateurId], references: [id])
+
+  @@index([ressource, creeLe])
+  @@map("journal_audit")
+}
+
+model Notification {
+  id               String                @id @default(uuid()) @db.Uuid
+  entrepriseId     String                @map("entreprise_id") @db.Uuid
+  utilisateurId    String?               @map("utilisateur_id") @db.Uuid
+  roleGlobalCode   String?               @map("role_global_code")
+  moduleMetierCode String?               @map("module_metier_code")
+  pourTous         Boolean               @default(false) @map("pour_tous")
+  titre            String
+  message          String
+  module           ModuleNotification    @default(SYSTEME)
+  type             String                @default("GENERALE")
+  niveau           NiveauNotification    @default(INFO)
+  lienCible        String?               @map("lien_cible")
+  donneesJson      Json?                 @map("donnees_json")
+  etat             EtatNotification      @default(NON_LU)
+  luLe             DateTime?             @map("lu_le")
+  creeLe           DateTime              @default(now()) @map("cree_le")
+  modifieLe        DateTime              @updatedAt @map("modifie_le")
+  entreprise       Entreprise            @relation(fields: [entrepriseId], references: [id])
+  utilisateur      Utilisateur?          @relation(fields: [utilisateurId], references: [id])
+  roleGlobal       RoleGlobal?           @relation(fields: [roleGlobalCode], references: [code], onDelete: SetNull, onUpdate: Cascade)
+  moduleMetier     ModuleMetier?         @relation(fields: [moduleMetierCode], references: [codeModule], onDelete: SetNull, onUpdate: Cascade)
+  lectures         NotificationLecture[]
+
+  @@index([utilisateurId, etat])
+  @@index([utilisateurId, module, creeLe])
+  @@index([entrepriseId, creeLe])
+  @@index([roleGlobalCode, creeLe])
+  @@index([moduleMetierCode, creeLe])
+  @@index([pourTous, creeLe])
+  @@map("notification")
+}
+
+model NotificationLecture {
+  id             String       @id @default(uuid()) @db.Uuid
+  notificationId String       @map("notification_id") @db.Uuid
+  utilisateurId  String       @map("utilisateur_id") @db.Uuid
+  lu             Boolean      @default(true)
+  luLe           DateTime?    @map("lu_le")
+  creeLe         DateTime     @default(now()) @map("cree_le")
+  modifieLe      DateTime     @updatedAt @map("modifie_le")
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  utilisateur    Utilisateur  @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, utilisateurId])
+  @@index([utilisateurId, lu])
+  @@index([notificationId])
+  @@map("notification_lecture")
+}
+
+model ParametreEntreprise {
+  id              String       @id @default(uuid()) @db.Uuid
+  entrepriseId    String       @unique @map("entreprise_id") @db.Uuid
+  nomCommercial   String       @map("nom_commercial")
+  logoUrl         String?      @map("logo_url")
+  adresse         String?
+  matriculeFiscal String?      @map("matricule_fiscal")
+  telephone       String?
+  email           String?
+  devise          String       @default("TND")
+  tvaParDefaut    TauxTvaArticle @default(TVA_19) @map("tva_par_defaut")
+  creeLe          DateTime     @default(now()) @map("cree_le")
+  modifieLe       DateTime     @updatedAt @map("modifie_le")
+  entreprise      Entreprise   @relation(fields: [entrepriseId], references: [id])
+
+  @@map("parametre_entreprise")
+}
+
+model RegleNumerotation {
+  id            String     @id @default(uuid()) @db.Uuid
+  entrepriseId  String     @map("entreprise_id") @db.Uuid
+  codeDocument  String     @map("code_document")
+  prefixe       String
+  inclureAnnee  Boolean    @default(true) @map("inclure_annee")
+  separateur    String     @default("-")
+  sequenceActuelle Int     @default(0) @map("sequence_actuelle")
+  longueurSequence Int     @default(6) @map("longueur_sequence")
+  actif         Boolean    @default(true)
+  creeLe        DateTime   @default(now()) @map("cree_le")
+  modifieLe     DateTime   @updatedAt @map("modifie_le")
+  entreprise    Entreprise @relation(fields: [entrepriseId], references: [id])
+
+  @@unique([entrepriseId, codeDocument])
+  @@map("regle_numerotation")
+}
+
+model ModePaiement {
+  id           String     @id @default(uuid()) @db.Uuid
+  entrepriseId String     @map("entreprise_id") @db.Uuid
+  code         String
+  libelle      String
+  actif        Boolean    @default(true)
+  creeLe       DateTime   @default(now()) @map("cree_le")
+  modifieLe    DateTime   @updatedAt @map("modifie_le")
+  entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
+
+  @@unique([entrepriseId, code])
+  @@map("mode_paiement")
+}
+
+model Banque {
+  id           String     @id @default(uuid()) @db.Uuid
+  entrepriseId String     @map("entreprise_id") @db.Uuid
+  code         String
+  nom          String
+  rib          String?
+  actif        Boolean    @default(true)
+  creeLe       DateTime   @default(now()) @map("cree_le")
+  modifieLe    DateTime   @updatedAt @map("modifie_le")
+  entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
+
+  @@unique([entrepriseId, code])
+  @@map("banque")
+}
+
+model ConditionPaiement {
+  id           String     @id @default(uuid()) @db.Uuid
+  entrepriseId String     @map("entreprise_id") @db.Uuid
+  code         String
+  libelle      String
+  delaiJours   Int        @default(0) @map("delai_jours")
+  actif        Boolean    @default(true)
+  creeLe       DateTime   @default(now()) @map("cree_le")
+  modifieLe    DateTime   @updatedAt @map("modifie_le")
+  entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
+
+  @@unique([entrepriseId, code])
+  @@map("condition_paiement")
+}
+
+model ModeleIa {
+  id           String         @id @default(uuid()) @db.Uuid
+  entrepriseId String         @map("entreprise_id") @db.Uuid
+  code         String         @unique
+  nom          String
+  version      String
+  type         String
+  etat         EtatModeleIa   @default(ACTIF)
+  actif        Boolean        @default(true)
+  creeLe       DateTime       @default(now()) @map("cree_le")
+  modifieLe    DateTime       @updatedAt @map("modifie_le")
+  entreprise   Entreprise     @relation(fields: [entrepriseId], references: [id])
+  predictions  PredictionIa[]
+
+  @@index([entrepriseId, etat])
+  @@map("modele_ia")
+}
+
+model PredictionIa {
+  id             String       @id @default(uuid()) @db.Uuid
+  entrepriseId   String       @map("entreprise_id") @db.Uuid
+  moduleMetierId String       @map("module_metier_id") @db.Uuid
+  utilisateurId  String       @map("utilisateur_id") @db.Uuid
+  modeleIaId     String?      @map("modele_ia_id") @db.Uuid
+  entree         Json
+  sortie         Json
+  scoreConfiance Float        @map("score_confiance")
+  creeLe         DateTime     @default(now()) @map("cree_le")
+  entreprise     Entreprise   @relation(fields: [entrepriseId], references: [id])
+  moduleMetier   ModuleMetier @relation(fields: [moduleMetierId], references: [id])
+  utilisateur    Utilisateur  @relation(fields: [utilisateurId], references: [id])
+  modeleIa       ModeleIa?    @relation(fields: [modeleIaId], references: [id])
+
+  @@index([moduleMetierId, creeLe])
+  @@map("prediction_ia")
+}
+
+model PieceJointe {
+  id             String       @id @default(uuid()) @db.Uuid
+  utilisateurId  String?      @map("utilisateur_id") @db.Uuid
+  code           String       @unique
+  nomFichier     String       @map("nom_fichier")
+  cheminStockage String       @map("chemin_stockage")
+  typeMime       String       @map("type_mime")
+  tailleOctets   Int          @map("taille_octets")
+  creeLe         DateTime     @default(now()) @map("cree_le")
+  utilisateur    Utilisateur? @relation(fields: [utilisateurId], references: [id])
+
+  @@map("piece_jointe")
+}
+
+model ProduitSemiFini {
+  id            String        @id @default(uuid()) @db.Uuid
+  code          String        @unique
+  designation   String
+  prix          Decimal?      @db.Decimal(18, 3)
+  stockQuantite Decimal       @default(0) @map("stock_quantite") @db.Decimal(18, 3)
+  uniteStock    UniteStock    @default(PIECE) @map("unite_stock")
+  actif         Boolean       @default(true)
+  creeLe        DateTime      @default(now()) @map("cree_le")
+  modifieLe     DateTime      @updatedAt @map("modifie_le")
+  produitsFinis ProduitFini[]
+  recettes      RecettePsf[]
+  recettesPf    RecettePf[]
+
+  @@map("produit_semi_fini")
+}
+
+model ProduitFini {
+  id            String          @id @default(uuid()) @db.Uuid
+  code          String          @unique
+  designation   String
+  prix          Decimal?        @db.Decimal(18, 3)
+  stockQuantite Decimal         @default(0) @map("stock_quantite") @db.Decimal(18, 3)
+  uniteStock    UniteStock      @default(PIECE) @map("unite_stock")
+  codePsf       String          @map("code_psf")
+  actif         Boolean         @default(true)
+  creeLe        DateTime        @default(now()) @map("cree_le")
+  modifieLe     DateTime        @updatedAt @map("modifie_le")
+  psf           ProduitSemiFini @relation(fields: [codePsf], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  recettes      RecettePf[]
+
+  @@index([codePsf])
+  @@map("produit_fini")
+}
+
+model MatierePremiere {
+  id            String       @id @default(uuid()) @db.Uuid
+  code          String       @unique
+  nom           String
+  unite         UniteStock
+  stockQuantite Decimal      @default(0) @map("stock_quantite") @db.Decimal(18, 3)
+  seuilAlerte   Decimal?     @map("seuil_alerte") @db.Decimal(18, 3)
+  actif         Boolean      @default(true)
+  creeLe        DateTime     @default(now()) @map("cree_le")
+  modifieLe     DateTime     @updatedAt @map("modifie_le")
+  recettes      RecettePsf[]
+
+  @@map("matiere_premiere")
+}
+
+model ImportCatalogueStock {
+  id          String   @id @default(uuid()) @db.Uuid
+  nomFichier  String   @map("nom_fichier")
+  hashFichier String   @unique @map("hash_fichier")
+  importeLe   DateTime @default(now()) @map("importe_le")
+  nombrePsf   Int      @map("nombre_psf")
+  nombrePf    Int      @map("nombre_pf")
+  erreursJson Json?    @map("erreurs_json")
+
+  @@map("import_catalogue_stock")
+}
+
+model ImportExecution {
+  id              String               @id @default(uuid()) @db.Uuid
+  entrepriseId    String               @map("entreprise_id") @db.Uuid
+  utilisateurId   String?              @map("utilisateur_id") @db.Uuid
+  typeImport      TypeImportExecution  @map("type_import")
+  nomFichier      String               @map("nom_fichier")
+  hashFichier     String?              @map("hash_fichier")
+  totalLignes     Int                  @default(0) @map("total_lignes")
+  lignesValides   Int                  @default(0) @map("lignes_valides")
+  lignesImportees Int                  @default(0) @map("lignes_importees")
+  lignesIgnorees  Int                  @default(0) @map("lignes_ignorees")
+  doublons        Int                  @default(0)
+  erreursJson     Json?                @map("erreurs_json")
+  statutGlobal    StatutImportExecution @default(SUCCES) @map("statut_global")
+  creeLe          DateTime             @default(now()) @map("cree_le")
+  entreprise      Entreprise           @relation(fields: [entrepriseId], references: [id])
+  utilisateur     Utilisateur?         @relation(fields: [utilisateurId], references: [id])
+
+  @@index([entrepriseId, typeImport, creeLe])
+  @@map("import_execution")
+}
+
+model MouvementStock {
+  id            String             @id @default(uuid()) @db.Uuid
+  typeElement   TypeElementStock   @map("type_element")
+  codeElement   String             @map("code_element")
+  typeMouvement TypeMouvementStock @map("type_mouvement")
+  quantite      Decimal            @db.Decimal(18, 3)
+  unite         UniteStock
+  motif         String?
+  reference     String?
+  utilisateurId String?            @map("utilisateur_id") @db.Uuid
+  creeLe        DateTime           @default(now()) @map("cree_le")
+  utilisateur   Utilisateur?       @relation(fields: [utilisateurId], references: [id])
+
+  @@index([typeElement, codeElement, creeLe])
+  @@index([creeLe])
+  @@map("mouvement_stock")
+}
+
+model RecettePsf {
+  id                         String          @id @default(uuid()) @db.Uuid
+  codePsf                    String          @map("code_psf")
+  codeMatiere                String          @map("code_matiere")
+  quantiteMatiereParUnitePsf Decimal         @map("quantite_matiere_par_unite_psf") @db.Decimal(18, 3)
+  unite                      UniteStock
+  creeLe                     DateTime        @default(now()) @map("cree_le")
+  modifieLe                  DateTime        @updatedAt @map("modifie_le")
+  psf                        ProduitSemiFini @relation(fields: [codePsf], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  matiere                    MatierePremiere @relation(fields: [codeMatiere], references: [code], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([codePsf, codeMatiere])
+  @@index([codePsf])
+  @@index([codeMatiere])
+  @@map("recette_psf")
+}
+
+model RecettePf {
+  id                    String          @id @default(uuid()) @db.Uuid
+  codePf                String          @map("code_pf")
+  codePsf               String          @map("code_psf")
+  quantitePsfParUnitePf Decimal         @default(1) @map("quantite_psf_par_unite_pf") @db.Decimal(18, 3)
+  creeLe                DateTime        @default(now()) @map("cree_le")
+  modifieLe             DateTime        @updatedAt @map("modifie_le")
+  pf                    ProduitFini     @relation(fields: [codePf], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  psf                   ProduitSemiFini @relation(fields: [codePsf], references: [code], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([codePf, codePsf])
+  @@index([codePf])
+  @@index([codePsf])
+  @@map("recette_pf")
+}
+
+model TransformationStock {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  typeTransformation TypeTransformationStock @map("type_transformation")
+  codeSource         String?                 @map("code_source")
+  codeDestination    String                  @map("code_destination")
+  quantiteProduite   Decimal                 @map("quantite_produite") @db.Decimal(18, 3)
+  detailsJson        Json?                   @map("details_json")
+  reference          String?
+  commentaire        String?
+  utilisateurId      String?                 @map("utilisateur_id") @db.Uuid
+  creeLe             DateTime                @default(now()) @map("cree_le")
+  utilisateur        Utilisateur?            @relation(fields: [utilisateurId], references: [id])
+
+  @@index([typeTransformation, codeDestination, creeLe])
+  @@index([creeLe])
+  @@map("transformation_stock")
+}
+
+model FamilleArticle {
+  id          String    @id @default(uuid()) @db.Uuid
+  code        String    @unique
+  nom         String
+  description String?
+  actif       Boolean   @default(true)
+  creeLe      DateTime  @default(now()) @map("cree_le")
+  modifieLe   DateTime  @updatedAt @map("modifie_le")
+  articles    Article[]
+
+  @@map("famille_article")
+}
+
+model Article {
+  id                 String           @id @default(uuid()) @db.Uuid
+  codeArticle        String           @unique @map("code_article")
+  designation        String
+  familleArticleCode String?          @map("famille_article_code")
+  typeArticle        TypeArticle      @map("type_article")
+  typeStockSource    TypeStockSource? @map("type_stock_source")
+  codeStockSource    String?          @map("code_stock_source")
+  prixAchatHt        Decimal          @default(0) @map("prix_achat_ht") @db.Decimal(18, 3)
+  prixVenteHt        Decimal          @default(0) @map("prix_vente_ht") @db.Decimal(18, 3)
+  prixVenteTtc       Decimal          @default(0) @map("prix_vente_ttc") @db.Decimal(18, 3)
+  margeVente         Decimal?         @map("marge_vente") @db.Decimal(18, 3)
+  tauxTva            TauxTvaArticle   @default(TVA_0) @map("taux_tva")
+  unite              UniteStock
+  seuilAlerte        Decimal?         @map("seuil_alerte") @db.Decimal(18, 3)
+  actif              Boolean          @default(true)
+  disponible         Boolean          @default(true)
+  description        String?
+  creeLe             DateTime         @default(now()) @map("cree_le")
+  modifieLe          DateTime         @updatedAt @map("modifie_le")
+  familleArticle     FamilleArticle?  @relation(fields: [familleArticleCode], references: [code], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([familleArticleCode])
+  @@index([typeArticle, tauxTva])
+  @@index([codeStockSource])
+  lignesCommandeAchat             LigneBonCommandeAchat[]
+  lignesReceptionAchat            LigneBonReceptionAchat[]
+  lignesDevisVente                LigneDevisVente[]
+  lignesCommandeVente             LigneCommandeVente[]
+  lignesBonLivraisonVente         LigneBonLivraisonVente[]
+  lignesFactureVente              LigneFactureVente[]
+  lignesAvoirVente                LigneAvoirVente[]
+  @@map("article")
+}
+
+model Client {
+  id                String               @id @default(uuid()) @db.Uuid
+  entrepriseId      String               @map("entreprise_id") @db.Uuid
+  codeClient        String               @unique @map("code_client")
+  nom               String
+  nomEntreprise     String?              @map("nom_entreprise")
+  matriculeFiscal   String?              @unique @map("matricule_fiscal")
+  telephone         String
+  email             String
+  adresse           String
+  ville             String
+  pays              String
+  plafondCredit     Decimal              @default(0) @map("plafond_credit") @db.Decimal(18, 3)
+  soldeCourant      Decimal              @default(0) @map("solde_courant") @db.Decimal(18, 3)
+  actif             Boolean              @default(true)
+  notes             String?
+  creeLe            DateTime             @default(now()) @map("cree_le")
+  modifieLe         DateTime             @updatedAt @map("modifie_le")
+  entreprise        Entreprise           @relation(fields: [entrepriseId], references: [id])
+  devisVentes       DevisVente[]
+  commandesVentes   CommandeVente[]
+  livraisonsVentes  BonLivraisonVente[]
+  facturesVentes    FactureVente[]
+  avoirsVentes      AvoirVente[]
+  encaissements     EncaissementClient[]
+
+  @@index([entrepriseId, actif])
+  @@index([entrepriseId, ville])
+  @@map("client")
+}
+
+model DevisVente {
+  id             String            @id @default(uuid()) @db.Uuid
+  entrepriseId   String            @map("entreprise_id") @db.Uuid
+  numero         String            @unique
+  clientId       String            @map("client_id") @db.Uuid
+  dateDocument   DateTime          @map("date_document")
+  statut         StatutDevisVente  @default(BROUILLON)
+  totalHt        Decimal           @default(0) @map("total_ht") @db.Decimal(18, 3)
+  totalTva       Decimal           @default(0) @map("total_tva") @db.Decimal(18, 3)
+  totalTtc       Decimal           @default(0) @map("total_ttc") @db.Decimal(18, 3)
+  commentaire    String?
+  creeLe         DateTime          @default(now()) @map("cree_le")
+  modifieLe      DateTime          @updatedAt @map("modifie_le")
+  entreprise     Entreprise        @relation(fields: [entrepriseId], references: [id])
+  client         Client            @relation(fields: [clientId], references: [id])
+  lignes         LigneDevisVente[]
+  commandes      CommandeVente[]
+
+  @@index([entrepriseId, dateDocument])
+  @@index([clientId, dateDocument])
+  @@index([statut, dateDocument])
+  @@map("devis_vente")
+}
+
+model LigneDevisVente {
+  id             String         @id @default(uuid()) @db.Uuid
+  devisNumero     String         @map("devis_numero")
+  articleId       String?        @map("article_id") @db.Uuid
+  articleCode     String?        @map("article_code")
+  designation     String
+  quantite        Decimal        @db.Decimal(18, 3)
+  prixUnitaireHt  Decimal        @map("prix_unitaire_ht") @db.Decimal(18, 3)
+  tauxTva         TauxTvaArticle @map("taux_tva")
+  totalHt         Decimal        @map("total_ht") @db.Decimal(18, 3)
+  totalTva        Decimal        @map("total_tva") @db.Decimal(18, 3)
+  totalTtc        Decimal        @map("total_ttc") @db.Decimal(18, 3)
+  ordre           Int?
+  creeLe          DateTime       @default(now()) @map("cree_le")
+  modifieLe       DateTime       @updatedAt @map("modifie_le")
+  devis           DevisVente     @relation(fields: [devisNumero], references: [numero], onDelete: Cascade, onUpdate: Cascade)
+  article         Article?       @relation(fields: [articleId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([devisNumero, ordre])
+  @@index([articleId])
+  @@map("ligne_devis_vente")
+}
+
+model CommandeVente {
+  id              String               @id @default(uuid()) @db.Uuid
+  entrepriseId    String               @map("entreprise_id") @db.Uuid
+  numero          String               @unique
+  clientId        String               @map("client_id") @db.Uuid
+  devisNumero     String?              @map("devis_numero")
+  dateDocument    DateTime             @map("date_document")
+  statut          StatutCommandeVente  @default(BROUILLON)
+  totalHt         Decimal              @default(0) @map("total_ht") @db.Decimal(18, 3)
+  totalTva        Decimal              @default(0) @map("total_tva") @db.Decimal(18, 3)
+  totalTtc        Decimal              @default(0) @map("total_ttc") @db.Decimal(18, 3)
+  commentaire     String?
+  creeLe          DateTime             @default(now()) @map("cree_le")
+  modifieLe       DateTime             @updatedAt @map("modifie_le")
+  entreprise      Entreprise           @relation(fields: [entrepriseId], references: [id])
+  client          Client               @relation(fields: [clientId], references: [id])
+  devis           DevisVente?          @relation(fields: [devisNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  lignes          LigneCommandeVente[]
+  lignesLivraisonVente LigneBonLivraisonVente[]
+  livraisons      BonLivraisonVente[]
+  factures        FactureVente[]
+  lignesFactureVente  LigneFactureVente[]
+
+  @@index([entrepriseId, dateDocument])
+  @@index([clientId, dateDocument])
+  @@index([devisNumero])
+  @@index([statut, dateDocument])
+  @@map("commande_vente")
+}
+
+model LigneCommandeVente {
+  id             String         @id @default(uuid()) @db.Uuid
+  commandeNumero String         @map("commande_numero")
+  articleId      String?        @map("article_id") @db.Uuid
+  articleCode    String?        @map("article_code")
+  designation    String
+  quantite       Decimal        @db.Decimal(18, 3)
+  prixUnitaireHt Decimal        @map("prix_unitaire_ht") @db.Decimal(18, 3)
+  tauxTva        TauxTvaArticle @map("taux_tva")
+  totalHt        Decimal        @map("total_ht") @db.Decimal(18, 3)
+  totalTva       Decimal        @map("total_tva") @db.Decimal(18, 3)
+  totalTtc       Decimal        @map("total_ttc") @db.Decimal(18, 3)
+  ordre          Int?
+  creeLe         DateTime       @default(now()) @map("cree_le")
+  modifieLe      DateTime       @updatedAt @map("modifie_le")
+  commande       CommandeVente  @relation(fields: [commandeNumero], references: [numero], onDelete: Cascade, onUpdate: Cascade)
+  article        Article?       @relation(fields: [articleId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  lignesLivrees  LigneBonLivraisonVente[]
+  lignesFacturees LigneFactureVente[]
+
+  @@index([commandeNumero, ordre])
+  @@index([articleId])
+  @@map("ligne_commande_vente")
+}
+
+model BonLivraisonVente {
+  id              String                  @id @default(uuid()) @db.Uuid
+  entrepriseId    String                  @map("entreprise_id") @db.Uuid
+  numero          String                  @unique
+  clientId        String                  @map("client_id") @db.Uuid
+  commandeNumero  String?                 @map("commande_numero")
+  dateDocument    DateTime                @map("date_document")
+  statut          StatutBonLivraisonVente @default(BROUILLON)
+  totalHt         Decimal                 @default(0) @map("total_ht") @db.Decimal(18, 3)
+  totalTva        Decimal                 @default(0) @map("total_tva") @db.Decimal(18, 3)
+  totalTtc        Decimal                 @default(0) @map("total_ttc") @db.Decimal(18, 3)
+  commentaire     String?
+  creeLe          DateTime                @default(now()) @map("cree_le")
+  modifieLe       DateTime                @updatedAt @map("modifie_le")
+  entreprise      Entreprise              @relation(fields: [entrepriseId], references: [id])
+  client          Client                  @relation(fields: [clientId], references: [id])
+  commande        CommandeVente?          @relation(fields: [commandeNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  lignes          LigneBonLivraisonVente[]
+  factures        FactureVente[]
+  lignesFactureVente LigneFactureVente[]
+
+  @@index([entrepriseId, dateDocument])
+  @@index([clientId, dateDocument])
+  @@index([commandeNumero])
+  @@index([statut, dateDocument])
+  @@map("bon_livraison_vente")
+}
+
+model LigneBonLivraisonVente {
+  id                  String         @id @default(uuid()) @db.Uuid
+  livraisonNumero     String         @map("livraison_numero")
+  commandeNumero      String?        @map("commande_numero")
+  ligneCommandeId     String?        @map("ligne_commande_id") @db.Uuid
+  articleId           String?        @map("article_id") @db.Uuid
+  articleCode         String?        @map("article_code")
+  designation         String
+  quantiteCommandee   Decimal?       @map("quantite_commandee") @db.Decimal(18, 3)
+  quantiteDejaLivree  Decimal        @default(0) @map("quantite_deja_livree") @db.Decimal(18, 3)
+  quantiteLivree      Decimal        @map("quantite_livree") @db.Decimal(18, 3)
+  prixUnitaireHt      Decimal        @map("prix_unitaire_ht") @db.Decimal(18, 3)
+  tauxTva             TauxTvaArticle @map("taux_tva")
+  totalHt             Decimal        @map("total_ht") @db.Decimal(18, 3)
+  totalTva            Decimal        @map("total_tva") @db.Decimal(18, 3)
+  totalTtc            Decimal        @map("total_ttc") @db.Decimal(18, 3)
+  ordre               Int?
+  creeLe              DateTime       @default(now()) @map("cree_le")
+  modifieLe           DateTime       @updatedAt @map("modifie_le")
+  livraison           BonLivraisonVente @relation(fields: [livraisonNumero], references: [numero], onDelete: Cascade, onUpdate: Cascade)
+  commande            CommandeVente? @relation(fields: [commandeNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  ligneCommande       LigneCommandeVente? @relation(fields: [ligneCommandeId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  article             Article?       @relation(fields: [articleId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  lignesFacturees     LigneFactureVente[]
+
+  @@index([livraisonNumero, ordre])
+  @@index([commandeNumero])
+  @@index([ligneCommandeId])
+  @@index([articleId])
+  @@map("ligne_bon_livraison_vente")
+}
+
+model FactureVente {
+  id              String              @id @default(uuid()) @db.Uuid
+  entrepriseId    String              @map("entreprise_id") @db.Uuid
+  numero          String              @unique
+  clientId        String              @map("client_id") @db.Uuid
+  commandeNumero  String?             @map("commande_numero")
+  livraisonNumero String?             @map("livraison_numero")
+  dateDocument    DateTime            @map("date_document")
+  statut          StatutFactureVente  @default(BROUILLON)
+  totalHt         Decimal             @default(0) @map("total_ht") @db.Decimal(18, 3)
+  totalTva        Decimal             @default(0) @map("total_tva") @db.Decimal(18, 3)
+  totalTtc        Decimal             @default(0) @map("total_ttc") @db.Decimal(18, 3)
+  montantPaye     Decimal             @default(0) @map("montant_paye") @db.Decimal(18, 3)
+  commentaire     String?
+  creeLe          DateTime            @default(now()) @map("cree_le")
+  modifieLe       DateTime            @updatedAt @map("modifie_le")
+  entreprise      Entreprise          @relation(fields: [entrepriseId], references: [id])
+  client          Client              @relation(fields: [clientId], references: [id])
+  commande        CommandeVente?      @relation(fields: [commandeNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  livraison       BonLivraisonVente?  @relation(fields: [livraisonNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  lignes          LigneFactureVente[]
+  avoirs          AvoirVente[]
+  encaissements   EncaissementClient[]
+
+  @@index([entrepriseId, dateDocument])
+  @@index([clientId, dateDocument])
+  @@index([commandeNumero])
+  @@index([livraisonNumero])
+  @@index([statut, dateDocument])
+  @@map("facture_vente")
+}
+
+model LigneFactureVente {
+  id                String         @id @default(uuid()) @db.Uuid
+  factureNumero      String         @map("facture_numero")
+  commandeNumero     String?        @map("commande_numero")
+  livraisonNumero    String?        @map("livraison_numero")
+  ligneCommandeId    String?        @map("ligne_commande_id") @db.Uuid
+  ligneLivraisonId   String?        @map("ligne_livraison_id") @db.Uuid
+  articleId          String?        @map("article_id") @db.Uuid
+  articleCode        String?        @map("article_code")
+  designation        String
+  quantite           Decimal        @db.Decimal(18, 3)
+  prixUnitaireHt     Decimal        @map("prix_unitaire_ht") @db.Decimal(18, 3)
+  tauxTva            TauxTvaArticle @map("taux_tva")
+  totalHt            Decimal        @map("total_ht") @db.Decimal(18, 3)
+  totalTva           Decimal        @map("total_tva") @db.Decimal(18, 3)
+  totalTtc           Decimal        @map("total_ttc") @db.Decimal(18, 3)
+  ordre              Int?
+  creeLe             DateTime       @default(now()) @map("cree_le")
+  modifieLe          DateTime       @updatedAt @map("modifie_le")
+  facture            FactureVente   @relation(fields: [factureNumero], references: [numero], onDelete: Cascade, onUpdate: Cascade)
+  commande           CommandeVente? @relation(fields: [commandeNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  livraison          BonLivraisonVente? @relation(fields: [livraisonNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  ligneCommande      LigneCommandeVente? @relation(fields: [ligneCommandeId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  ligneLivraison     LigneBonLivraisonVente? @relation(fields: [ligneLivraisonId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  article            Article?       @relation(fields: [articleId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([factureNumero, ordre])
+  @@index([commandeNumero])
+  @@index([livraisonNumero])
+  @@index([ligneCommandeId])
+  @@index([ligneLivraisonId])
+  @@index([articleId])
+  @@map("ligne_facture_vente")
+}
+
+model AvoirVente {
+  id             String            @id @default(uuid()) @db.Uuid
+  entrepriseId   String            @map("entreprise_id") @db.Uuid
+  numero         String            @unique
+  clientId       String            @map("client_id") @db.Uuid
+  factureNumero  String?           @map("facture_numero")
+  dateDocument   DateTime          @map("date_document")
+  statut         StatutAvoirVente  @default(BROUILLON)
+  totalHt        Decimal           @default(0) @map("total_ht") @db.Decimal(18, 3)
+  totalTva       Decimal           @default(0) @map("total_tva") @db.Decimal(18, 3)
+  totalTtc       Decimal           @default(0) @map("total_ttc") @db.Decimal(18, 3)
+  commentaire    String?
+  creeLe         DateTime          @default(now()) @map("cree_le")
+  modifieLe      DateTime          @updatedAt @map("modifie_le")
+  entreprise     Entreprise        @relation(fields: [entrepriseId], references: [id])
+  client         Client            @relation(fields: [clientId], references: [id])
+  facture        FactureVente?     @relation(fields: [factureNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  lignes         LigneAvoirVente[]
+
+  @@index([entrepriseId, dateDocument])
+  @@index([clientId, dateDocument])
+  @@index([factureNumero])
+  @@index([statut, dateDocument])
+  @@map("avoir_vente")
+}
+
+model LigneAvoirVente {
+  id             String         @id @default(uuid()) @db.Uuid
+  avoirNumero     String         @map("avoir_numero")
+  articleId       String?        @map("article_id") @db.Uuid
+  articleCode     String?        @map("article_code")
+  designation     String
+  quantite        Decimal        @db.Decimal(18, 3)
+  prixUnitaireHt  Decimal        @map("prix_unitaire_ht") @db.Decimal(18, 3)
+  tauxTva         TauxTvaArticle @map("taux_tva")
+  totalHt         Decimal        @map("total_ht") @db.Decimal(18, 3)
+  totalTva        Decimal        @map("total_tva") @db.Decimal(18, 3)
+  totalTtc        Decimal        @map("total_ttc") @db.Decimal(18, 3)
+  ordre           Int?
+  creeLe          DateTime       @default(now()) @map("cree_le")
+  modifieLe       DateTime       @updatedAt @map("modifie_le")
+  avoir           AvoirVente     @relation(fields: [avoirNumero], references: [numero], onDelete: Cascade, onUpdate: Cascade)
+  article         Article?       @relation(fields: [articleId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([avoirNumero, ordre])
+  @@index([articleId])
+  @@map("ligne_avoir_vente")
+}
+
+model EncaissementClient {
+  id                String                  @id @default(uuid()) @db.Uuid
+  entrepriseId      String                  @map("entreprise_id") @db.Uuid
+  clientId          String                  @map("client_id") @db.Uuid
+  factureNumero     String?                 @map("facture_numero")
+  modeEncaissement  ModeEncaissementClient  @map("mode_encaissement")
+  montant           Decimal                 @db.Decimal(18, 3)
+  dateEncaissement  DateTime                @map("date_encaissement")
+  referencePaiement String?                 @map("reference_paiement")
+  commentaire       String?
+  creeParId         String?                 @map("cree_par_id") @db.Uuid
+  creeLe            DateTime                @default(now()) @map("cree_le")
+  modifieLe         DateTime                @updatedAt @map("modifie_le")
+  entreprise        Entreprise              @relation(fields: [entrepriseId], references: [id])
+  client            Client                  @relation(fields: [clientId], references: [id])
+  facture           FactureVente?           @relation(fields: [factureNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  creePar           Utilisateur?            @relation(fields: [creeParId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([entrepriseId, dateEncaissement])
+  @@index([clientId, dateEncaissement])
+  @@index([factureNumero])
+  @@map("encaissement_client")
+}
+
+model Fournisseur {
+  id              String   @id @default(uuid()) @db.Uuid
+  codeFournisseur String   @unique @map("code_fournisseur")
+  nom             String
+  nomEntreprise   String?  @map("nom_entreprise")
+  matriculeFiscal String?  @unique @map("matricule_fiscal")
+  rib             String?  @unique
+  telephone       String
+  email           String
+  adresse         String
+  ville           String
+  pays            String
+  plafondCredit   Decimal  @default(0) @map("plafond_credit") @db.Decimal(18, 3)
+  soldeCourant    Decimal  @default(0) @map("solde_courant") @db.Decimal(18, 3)
+  actif           Boolean  @default(true)
+  notes           String?
+  creeLe          DateTime @default(now()) @map("cree_le")
+  modifieLe       DateTime @updatedAt @map("modifie_le")
+  bonsCommandeAchat BonCommandeAchat[]
+  bonsReceptionAchat BonReceptionAchat[]
+
+  @@index([actif, ville])
+  @@map("fournisseur")
+}
+
+model BonCommandeAchat {
+  id                  String                     @id @default(uuid()) @db.Uuid
+  numero              String                     @unique
+  fournisseurCode     String                     @map("fournisseur_code")
+  dateCommande        DateTime                   @map("date_commande")
+  dateLivraisonPrevue DateTime?                  @map("date_livraison_prevue")
+  statut              StatutBonCommandeAchat     @default(BROUILLON)
+  totalHt             Decimal                    @default(0) @map("total_ht") @db.Decimal(18, 3)
+  totalTva            Decimal                    @default(0) @map("total_tva") @db.Decimal(18, 3)
+  totalTtc            Decimal                    @default(0) @map("total_ttc") @db.Decimal(18, 3)
+  commentaire         String?
+  creeParId           String?                    @map("cree_par_id") @db.Uuid
+  creeLe              DateTime                   @default(now()) @map("cree_le")
+  modifieLe           DateTime                   @updatedAt @map("modifie_le")
+  fournisseur         Fournisseur                @relation(fields: [fournisseurCode], references: [codeFournisseur], onDelete: Restrict, onUpdate: Cascade)
+  creePar             Utilisateur?               @relation(fields: [creeParId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  lignes              LigneBonCommandeAchat[]
+  receptions          BonReceptionAchat[]
+  lignesReceptionAchat LigneBonReceptionAchat[]
+
+  @@index([fournisseurCode, dateCommande])
+  @@index([statut, dateCommande])
+  @@map("bon_commande_achat")
+}
+
+model LigneBonCommandeAchat {
+  id                 String                @id @default(uuid()) @db.Uuid
+  bonCommandeNumero  String                @map("bon_commande_numero")
+  articleCode        String                @map("article_code")
+  designation        String
+  quantite           Decimal               @db.Decimal(18, 3)
+  prixUnitaireHt     Decimal               @map("prix_unitaire_ht") @db.Decimal(18, 3)
+  tauxTva            TauxTvaArticle        @map("taux_tva")
+  totalHt            Decimal               @map("total_ht") @db.Decimal(18, 3)
+  totalTva           Decimal               @map("total_tva") @db.Decimal(18, 3)
+  totalTtc           Decimal               @map("total_ttc") @db.Decimal(18, 3)
+  ordre              Int?
+  creeLe             DateTime              @default(now()) @map("cree_le")
+  modifieLe          DateTime              @updatedAt @map("modifie_le")
+  bonCommande        BonCommandeAchat      @relation(fields: [bonCommandeNumero], references: [numero], onDelete: Cascade, onUpdate: Cascade)
+  article            Article               @relation(fields: [articleCode], references: [codeArticle], onDelete: Restrict, onUpdate: Cascade)
+  receptions         LigneBonReceptionAchat[]
+
+  @@index([bonCommandeNumero, ordre])
+  @@index([articleCode])
+  @@map("ligne_bon_commande_achat")
+}
+
+model BonReceptionAchat {
+  id                String                 @id @default(uuid()) @db.Uuid
+  numero            String                 @unique
+  bonCommandeNumero String?                @map("bon_commande_numero")
+  fournisseurCode   String                 @map("fournisseur_code")
+  dateReception     DateTime               @map("date_reception")
+  statut            StatutBonReceptionAchat @default(BROUILLON)
+  commentaire       String?
+  creeParId         String?                @map("cree_par_id") @db.Uuid
+  valideParId       String?                @map("valide_par_id") @db.Uuid
+  valideLe          DateTime?              @map("valide_le")
+  creeLe            DateTime               @default(now()) @map("cree_le")
+  modifieLe         DateTime               @updatedAt @map("modifie_le")
+  bonCommande       BonCommandeAchat?      @relation(fields: [bonCommandeNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  fournisseur       Fournisseur            @relation(fields: [fournisseurCode], references: [codeFournisseur], onDelete: Restrict, onUpdate: Cascade)
+  creePar           Utilisateur?           @relation("BonReceptionAchatCreees", fields: [creeParId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  validePar         Utilisateur?           @relation("BonReceptionAchatValidees", fields: [valideParId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  lignes            LigneBonReceptionAchat[]
+
+  @@index([fournisseurCode, dateReception])
+  @@index([bonCommandeNumero, dateReception])
+  @@index([statut, dateReception])
+  @@map("bon_reception_achat")
+}
+
+model LigneBonReceptionAchat {
+  id                  String                @id @default(uuid()) @db.Uuid
+  bonReceptionNumero  String                @map("bon_reception_numero")
+  bonCommandeNumero   String?               @map("bon_commande_numero")
+  ligneCommandeId     String?               @map("ligne_commande_id") @db.Uuid
+  articleCode         String                @map("article_code")
+  designation         String
+  quantiteCommandee   Decimal?              @map("quantite_commandee") @db.Decimal(18, 3)
+  quantiteDejaRecue   Decimal               @default(0) @map("quantite_deja_recue") @db.Decimal(18, 3)
+  quantiteRecue       Decimal               @map("quantite_recue") @db.Decimal(18, 3)
+  prixUnitaireHt      Decimal?              @map("prix_unitaire_ht") @db.Decimal(18, 3)
+  tauxTva             TauxTvaArticle?       @map("taux_tva")
+  typeStockSource     TypeStockSource?      @map("type_stock_source")
+  codeStockSource     String?               @map("code_stock_source")
+  ordre               Int?
+  creeLe              DateTime              @default(now()) @map("cree_le")
+  modifieLe           DateTime              @updatedAt @map("modifie_le")
+  bonReception        BonReceptionAchat     @relation(fields: [bonReceptionNumero], references: [numero], onDelete: Cascade, onUpdate: Cascade)
+  bonCommande         BonCommandeAchat?     @relation(fields: [bonCommandeNumero], references: [numero], onDelete: SetNull, onUpdate: Cascade)
+  ligneCommande       LigneBonCommandeAchat? @relation(fields: [ligneCommandeId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  article             Article               @relation(fields: [articleCode], references: [codeArticle], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([bonReceptionNumero, ordre])
+  @@index([bonCommandeNumero])
+  @@index([ligneCommandeId])
+  @@index([articleCode])
+  @@map("ligne_bon_reception_achat")
+}
